@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Flashcards</title>
   <meta name="description" content="Flashcards for learning vocabulary">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#f4f5fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1221" media="(prefers-color-scheme: dark)">
 
   <!-- PWA: the manifest tells phones how to install the app -->
   <link rel="manifest" href="manifest.json">
@@ -14,60 +15,229 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Flashcards">
 
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Flashcards</h1>
-    <div class="stats">
-      <span id="counter">0 / 0</span>
-      <span id="known">Known: 0</span>
-    </div>
-  </header>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="5" width="14" height="16" rx="2.5"></rect>
+            <path d="M8 3h10a2 2 0 0 1 2 2v13"></path>
+          </svg>
+        </span>
+        <h1>Flashcards</h1>
+      </div>
 
-  <main>
-    <div class="card-area">
-      <div id="card" class="card" tabindex="0" aria-live="polite">
-        <div class="face front">
-          <p class="hint">Tap to flip</p>
-          <h2 id="word"></h2>
+      <div class="topbar-actions">
+        <button id="btn-install-help" class="icon-btn hidden" aria-label="Install app" title="Install app">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"></path>
+            <path d="M7 10l5 5 5-5"></path>
+            <path d="M5 19h14"></path>
+          </svg>
+        </button>
+        <button id="btn-wordlist" class="pill-btn" aria-label="Search words">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Search</span>
+        </button>
+        <button id="btn-theme" class="icon-btn" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="deck-filter-wrap" aria-label="Filter deck">
+      <div id="filter-tabs" class="segmented" role="tablist" aria-label="Card filter">
+        <button class="seg-btn active" role="tab" aria-selected="true" data-filter="all">
+          <span>All cards</span>
+          <span class="seg-count" id="count-all">0</span>
+        </button>
+        <button class="seg-btn" role="tab" aria-selected="false" data-filter="favorites">
+          <svg class="tab-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span>Favorites</span>
+          <span class="seg-count" id="count-favorites">0</span>
+        </button>
+      </div>
+    </section>
+
+    <main>
+      <div class="deck-meta">
+        <span id="counter" class="deck-counter">Card 0 of 0</span>
+        <button id="btn-shuffle" class="meta-btn" aria-label="Shuffle cards">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>Shuffle</span>
+        </button>
+      </div>
+
+      <div class="deck-progress-track" aria-hidden="true">
+        <div id="deck-progress-fill" class="deck-progress-fill"></div>
+      </div>
+
+      <div id="card-stage" class="card-stage">
+        <div id="card-stack" class="card-stack">
+          <div class="stack-layer stack-layer-2" aria-hidden="true"></div>
+          <div class="stack-layer stack-layer-1" aria-hidden="true"></div>
+
+          <div id="card" class="card" tabindex="0" role="button" aria-label="Flashcard. Tap or press Space to flip." aria-live="polite">
+            <div class="face front">
+              <div class="face-header">
+                <button type="button" id="btn-fav-front" class="fav-btn" aria-pressed="false" aria-label="Add to favorites">
+                  <svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                  <span class="fav-label">Favorite</span>
+                </button>
+                <button type="button" id="btn-speak-front" class="speak-btn" aria-label="Pronounce word" title="Pronounce">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="front-body">
+                <h2 id="word">Loading…</h2>
+              </div>
+
+              <div class="face-footer">
+                <span class="tap-hint">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17 1l4 4-4 4"></path>
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                    <path d="M7 23l-4-4 4-4"></path>
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                  </svg>
+                  Tap card to flip
+                </span>
+              </div>
+            </div>
+
+            <div class="face back">
+              <div class="face-header">
+                <button type="button" id="btn-fav-back" class="fav-btn" aria-pressed="false" aria-label="Add to favorites">
+                  <svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                  <span class="fav-label">Favorite</span>
+                </button>
+                <button type="button" id="btn-speak-back" class="speak-btn" aria-label="Pronounce word" title="Pronounce">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="back-body">
+                <h3 id="word-back"></h3>
+                <p id="explanation" class="explanation"></p>
+                <div class="example-box">
+                  <span class="example-label">Example</span>
+                  <p id="example" class="example"></p>
+                </div>
+              </div>
+
+              <div class="face-footer">
+                <span class="tap-hint">Tap card to flip back</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="face back">
-          <h3 id="word-back"></h3>
-          <p id="explanation"></p>
-          <p class="example-label">Example</p>
-          <p id="example"></p>
+
+        <div id="empty-state" class="empty-card hidden" aria-live="polite">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <h2 id="empty-title">No favorites yet</h2>
+          <p id="empty-desc">Tap the star on any card to save words you want to focus on.</p>
+          <button id="btn-empty-action" class="btn btn-primary">Show all cards</button>
         </div>
       </div>
+
+      <div id="controls" class="controls">
+        <button id="prev" class="btn nav-btn" aria-label="Previous card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Previous</span>
+        </button>
+
+        <button id="next" class="btn nav-btn" aria-label="Next card">
+          <span>Next</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <p class="kbd-hint" aria-hidden="true">
+        <kbd>Space</kbd> flip &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> navigate &middot; <kbd>F</kbd> favorite &middot; <kbd>R</kbd> pronounce
+      </p>
+    </main>
+
+    <footer id="offline-note" class="offline-note" aria-live="polite"></footer>
+  </div>
+
+  <!-- Word List / Deck Browser Sheet -->
+  <div id="wordlist-backdrop" class="sheet-backdrop hidden"></div>
+  <section id="wordlist-sheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="wordlist-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2 id="wordlist-title">Search Words</h2>
+      <div class="sheet-header-actions">
+        <button id="btn-clear-favs" class="text-btn hidden" type="button">Clear favorites</button>
+        <button id="wordlist-close" class="icon-btn" aria-label="Close word list">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
     </div>
-
-    <div class="controls">
-      <button id="prev" aria-label="Previous card">&larr;</button>
-      <button id="learning" class="learning">Still learning</button>
-      <button id="gotit" class="gotit">Got it</button>
-      <button id="next" aria-label="Next card">&rarr;</button>
+    <div class="sheet-search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input id="wordlist-search" type="search" placeholder="Search words or meanings…" autocomplete="off">
     </div>
+    <ul id="wordlist-items" class="word-list"></ul>
+    <p id="wordlist-empty" class="wordlist-empty hidden">No matching words found.</p>
+  </section>
 
-    <div class="tools">
-      <button id="shuffle">Shuffle</button>
-      <button id="filter">Show: all</button>
-      <button id="reset">Reset progress</button>
-      <button id="install-help" class="hidden">Install app</button>
-    </div>
-
-    <p id="done" class="done hidden">Nice work! You know every card in this set.</p>
-  </main>
-
-  <footer id="offline-note"></footer>
-
-  <!-- iPhone/iPad install guide (Safari can't show an install popup, so we explain the steps) -->
-  <div id="ios-install" class="install-sheet hidden" role="dialog" aria-labelledby="install-title">
+  <!-- iPhone/iPad install guide -->
+  <div id="install-backdrop" class="sheet-backdrop hidden"></div>
+  <div id="ios-install" class="bottom-sheet install-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
     <img src="icons/icon-192.png" alt="" class="install-icon">
     <h2 id="install-title">Install Flashcards</h2>
-    <p class="install-sub">Add it to your Home Screen to use it like an app, even offline.</p>
+    <p class="install-sub">Add it to your Home Screen to study like a native app, even offline.</p>
     <ol>
       <li>
         Tap the <strong>Share</strong> button
@@ -77,7 +247,13 @@
       <li>Scroll down and tap <strong>Add to Home Screen</strong>. <span class="install-note">If you don't see it, tap <strong>View More</strong>.</span></li>
       <li>Tap <strong>Add</strong>.</li>
     </ol>
-    <button id="ios-install-close" class="install-close">Got it</button>
+    <button id="ios-install-close" class="btn btn-primary install-close">Got it</button>
+  </div>
+
+  <!-- Undo Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" class="toast-undo hidden">Undo</button>
   </div>
 
   <script src="app.js"></script>
