@@ -287,9 +287,45 @@ function shuffle() {
 
 // ---------- Pronunciation (Web Speech API) ----------
 const speechSupported = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+let preferredVoice = null;
+
+function pickPreferredVoice() {
+  if (!speechSupported) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const enVoices = voices.filter((v) => /^en([-_]|$)/i.test(v.lang));
+  if (!enVoices.length) return null;
+
+  // Prefer natural/neural gentle female English voices over robotic desktop defaults
+  const priorityMatchers = [
+    /aria.*natural/i,
+    /jenny.*natural/i,
+    /ava.*(premium|enhanced|natural)/i,
+    /samantha.*(enhanced|premium)/i,
+    /google us english/i,
+    /natural/i,
+    /samantha/i,
+    /karen/i,
+    /zira/i,
+    /google uk english female/i
+  ];
+
+  for (const rx of priorityMatchers) {
+    const match = enVoices.find((v) => rx.test(v.name));
+    if (match) return match;
+  }
+  return enVoices.find((v) => /en-US/i.test(v.lang)) || enVoices[0];
+}
+
 if (!speechSupported) {
   $('btn-speak-front').classList.add('hidden');
   $('btn-speak-back').classList.add('hidden');
+} else {
+  preferredVoice = pickPreferredVoice();
+  window.speechSynthesis.addEventListener('voiceschanged', () => {
+    preferredVoice = pickPreferredVoice();
+  });
 }
 
 function speakCurrentWord(e) {
@@ -299,8 +335,15 @@ function speakCurrentWord(e) {
   const text = deck[index].word;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'en-US';
-  utter.rate = 0.92;
+  const voice = preferredVoice || pickPreferredVoice();
+  if (voice) {
+    utter.voice = voice;
+    utter.lang = voice.lang;
+  } else {
+    utter.lang = 'en-US';
+  }
+  utter.rate = 0.94;
+  utter.pitch = 1.04;
 
   const btns = [$('btn-speak-front'), $('btn-speak-back')];
   btns.forEach((b) => b.classList.add('speaking'));
@@ -446,6 +489,12 @@ card.addEventListener('click', flip);
 $('next').addEventListener('click', next);
 $('prev').addEventListener('click', prev);
 $('btn-shuffle').addEventListener('click', shuffle);
+
+// Prevent mouse clicks on buttons from stealing Space/Enter shortcuts away from the card
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (btn && e.detail > 0) btn.blur();
+});
 
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
