@@ -1,13 +1,13 @@
 // Service worker: saves the app's files on the phone so it opens offline.
 // IMPORTANT: change this version number every time you update any file,
 // otherwise phones keep showing the old copy.
-const CACHE = 'flashcards-v7';
+const CACHE = 'flashcards-v8';
 
 const FILES = [
   './',
   'index.html',
-  'style.css?v=7',
-  'app.js?v=7',
+  'style.css?v=8',
+  'app.js?v=8',
   'words.json',
   'manifest.json',
   'icons/icon-192.png',
