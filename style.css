@@ -510,11 +510,11 @@ main {
 }
 
 .front-body h2 {
-  font-size: clamp(2rem, 7.5vw, 2.85rem);
+  font-size: clamp(1.85rem, 7vw, 2.7rem);
   font-weight: 750;
   letter-spacing: -0.025em;
   line-height: 1.15;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .back-body {
@@ -522,49 +522,72 @@ main {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 12px;
+  gap: 11px;
   overflow-y: auto;
-  padding: 10px 0;
+  padding: 8px 0;
+}
+
+.back-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .back-body h3 {
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--accent);
   letter-spacing: -0.015em;
 }
 
-.explanation {
-  font-size: 1.06rem;
-  line-height: 1.52;
+.pos-badge {
+  font-size: 0.78rem;
+  font-weight: 650;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+}
+
+.definition {
+  font-size: 1.08rem;
+  line-height: 1.45;
   color: var(--ink);
 }
 
-.example-box {
+.mnemonic-box {
   background: var(--surface-subtle);
   border-left: 3px solid var(--accent);
   border-radius: 0 12px 12px 0;
-  padding: 10px 13px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
-.example-label {
-  font-size: 0.7rem;
+.mnemonic-label {
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 
-.example {
-  font-size: 0.96rem;
+.mnemonic-hook {
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--accent);
+}
+
+.mnemonic-explanation {
+  font-size: 0.95rem;
   line-height: 1.48;
   color: var(--ink-secondary);
 }
 
-.example mark {
+.mnemonic-explanation mark {
   background: var(--mark-bg);
   color: var(--mark-ink);
   font-weight: 600;
@@ -846,6 +869,30 @@ main {
   font-weight: 700;
   font-size: 0.98rem;
   margin-bottom: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.word-item-pos {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.wordlist-more-item {
+  list-style: none;
+  padding-top: 4px;
+}
+
+.wordlist-more-btn {
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 650;
 }
 
 .word-item-sub {

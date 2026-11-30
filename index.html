@@ -18,7 +18,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Flashcards">
 
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <div class="app-shell">
@@ -153,11 +153,15 @@
               </div>
 
               <div class="back-body">
-                <h3 id="word-back"></h3>
-                <p id="explanation" class="explanation"></p>
-                <div class="example-box">
-                  <span class="example-label">Example</span>
-                  <p id="example" class="example"></p>
+                <div class="back-title-row">
+                  <h3 id="word-back"></h3>
+                  <span id="pos-back" class="pos-badge"></span>
+                </div>
+                <p id="definition" class="definition"></p>
+                <div id="mnemonic-box" class="mnemonic-box">
+                  <span class="mnemonic-label">Mnemonic</span>
+                  <p id="mnemonic" class="mnemonic-hook"></p>
+                  <p id="mnemonic-explanation" class="mnemonic-explanation"></p>
                 </div>
               </div>
 
@@ -225,7 +229,7 @@
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
-      <input id="wordlist-search" type="search" placeholder="Search words or meanings…" autocomplete="off">
+      <input id="wordlist-search" type="search" placeholder="Search words, meanings, or mnemonics…" autocomplete="off">
     </div>
     <ul id="wordlist-items" class="word-list"></ul>
     <p id="wordlist-empty" class="wordlist-empty hidden">No matching words found.</p>
@@ -256,6 +260,6 @@
     <button id="toast-undo" class="toast-undo hidden">Undo</button>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

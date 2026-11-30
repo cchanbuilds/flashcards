@@ -9,10 +9,13 @@ let animTimer = null;
 let toastTimer = null;
 let undoHandler = null;
 
-// Favorites and theme persist locally on the device
+// Favorites, theme, and last studied position persist locally on the device
 const FAVORITES_KEY = 'flashcards-favorites';
 const THEME_KEY = 'flashcards-theme';
 const INSTALL_KEY = 'flashcards-install-dismissed';
+const LAST_WORD_KEY = 'flashcards-last-word';
+const WORDLIST_PAGE_SIZE = 60;
+let wordListLimit = WORDLIST_PAGE_SIZE;
 let favorites = new Set(loadFavorites());
 
 function loadFavorites() {
@@ -65,7 +68,16 @@ fetch('words.json')
   })
   .then((data) => {
     allWords = Array.isArray(data) ? data : [];
+    let savedWord = null;
+    try { savedWord = localStorage.getItem(LAST_WORD_KEY); } catch {}
     buildDeck({ preserveWord: false });
+    if (savedWord) {
+      const savedIdx = deck.findIndex((w) => w.word === savedWord);
+      if (savedIdx > 0) {
+        index = savedIdx;
+        render();
+      }
+    }
   })
   .catch(() => {
     $('word').textContent = 'Could not load words';
@@ -115,7 +127,7 @@ function updateTabCounts() {
   $('btn-clear-favs').classList.toggle('hidden', favCount === 0);
 }
 
-function renderExampleWithHighlight(container, sentence, word) {
+function renderTextWithHighlight(container, sentence, word) {
   container.textContent = '';
   if (!sentence) return;
   if (!word) {
@@ -124,7 +136,12 @@ function renderExampleWithHighlight(container, sentence, word) {
   }
 
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(`(\\b${escaped}\\w*\\b)`, 'gi');
+  let pattern = `${escaped}\\w*`;
+  if (word.length >= 5 && /e$/i.test(word)) {
+    const stem = word.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    pattern = `(?:${escaped}\\w*|${stem}(?:ed|es|ing))`;
+  }
+  const regex = new RegExp(`(\\b${pattern}\\b)`, 'gi');
   let lastIndex = 0;
   let match;
 
@@ -155,10 +172,23 @@ function syncFavoriteUI(word) {
 }
 
 function populateCardContent(entry) {
+  const pos = entry.partOfSpeech || '';
+  const def = entry.definition || entry.explanation || '';
+  const mnem = entry.mnemonic || '';
+  const mnemExp = entry.mnemonicExplanation || entry.example || '';
+
   $('word').textContent = entry.word;
   $('word-back').textContent = entry.word;
-  $('explanation').textContent = entry.explanation;
-  renderExampleWithHighlight($('example'), entry.example, entry.word);
+  $('pos-back').textContent = pos;
+  $('pos-back').classList.toggle('hidden', !pos);
+  $('definition').textContent = def;
+
+  $('mnemonic').textContent = mnem;
+  $('mnemonic').classList.toggle('hidden', !mnem);
+  renderTextWithHighlight($('mnemonic-explanation'), mnemExp, entry.word);
+  $('mnemonic-explanation').classList.toggle('hidden', !mnemExp);
+  $('mnemonic-box').classList.toggle('hidden', !mnem && !mnemExp);
+
   syncFavoriteUI(entry.word);
 }
 
@@ -208,6 +238,9 @@ function render({ direction = 'none' } = {}) {
   const entry = deck[index];
   $('counter').textContent = `Card ${index + 1} of ${deck.length}`;
   $('deck-progress-fill').style.width = `${((index + 1) / deck.length) * 100}%`;
+  if (filterMode === 'all' && entry) {
+    try { localStorage.setItem(LAST_WORD_KEY, entry.word); } catch {}
+  }
 
   // Wait briefly if flipping back so the next card's answer never flashes
   swapTimer = setTimeout(() => {
@@ -383,6 +416,7 @@ $('toast-undo').addEventListener('click', () => {
 // ---------- Word List Sheet ----------
 function openWordList() {
   $('wordlist-search').value = '';
+  wordListLimit = WORDLIST_PAGE_SIZE;
   renderWordList();
   $('wordlist-backdrop').classList.remove('hidden');
   $('wordlist-sheet').classList.remove('hidden');
@@ -401,13 +435,19 @@ function renderWordList() {
 
   const matches = allWords.filter((w) => {
     if (!query) return true;
+    const def = (w.definition || w.explanation || '').toLowerCase();
+    const mnem = (w.mnemonic || '').toLowerCase();
     return w.word.toLowerCase().includes(query) ||
-      w.explanation.toLowerCase().includes(query);
+      def.includes(query) ||
+      mnem.includes(query);
   });
 
   $('wordlist-empty').classList.toggle('hidden', matches.length > 0);
 
-  matches.forEach((entry) => {
+  const visibleMatches = matches.slice(0, wordListLimit);
+  const fragment = document.createDocumentFragment();
+
+  visibleMatches.forEach((entry) => {
     const li = document.createElement('li');
     li.className = 'word-item';
 
@@ -417,11 +457,17 @@ function renderWordList() {
 
     const title = document.createElement('div');
     title.className = 'word-item-title';
-    title.textContent = entry.word;
+    title.appendChild(document.createTextNode(entry.word));
+    if (entry.partOfSpeech) {
+      const posSpan = document.createElement('span');
+      posSpan.className = 'word-item-pos';
+      posSpan.textContent = entry.partOfSpeech;
+      title.appendChild(posSpan);
+    }
 
     const sub = document.createElement('div');
     sub.className = 'word-item-sub';
-    sub.textContent = entry.explanation;
+    sub.textContent = entry.definition || entry.explanation || '';
 
     mainBtn.appendChild(title);
     mainBtn.appendChild(sub);
@@ -454,14 +500,34 @@ function renderWordList() {
 
     li.appendChild(mainBtn);
     li.appendChild(starBtn);
-    listEl.appendChild(li);
+    fragment.appendChild(li);
   });
+
+  if (matches.length > wordListLimit) {
+    const moreLi = document.createElement('li');
+    moreLi.className = 'wordlist-more-item';
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'wordlist-more-btn';
+    moreBtn.textContent = `Show more (${matches.length - wordListLimit} remaining)`;
+    moreBtn.addEventListener('click', () => {
+      wordListLimit += WORDLIST_PAGE_SIZE;
+      renderWordList();
+    });
+    moreLi.appendChild(moreBtn);
+    fragment.appendChild(moreLi);
+  }
+
+  listEl.appendChild(fragment);
 }
 
 $('btn-wordlist').addEventListener('click', openWordList);
 $('wordlist-close').addEventListener('click', closeWordList);
 $('wordlist-backdrop').addEventListener('click', closeWordList);
-$('wordlist-search').addEventListener('input', renderWordList);
+$('wordlist-search').addEventListener('input', () => {
+  wordListLimit = WORDLIST_PAGE_SIZE;
+  renderWordList();
+});
 
 $('btn-clear-favs').addEventListener('click', () => {
   if (favorites.size === 0) return;
